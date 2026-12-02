@@ -1,0 +1,30 @@
+---
+description: Principios fundamentales de arquitectura, producto y desarrollo de NOVA.
+alwaysApply: true
+---
+
+# NOVA Core
+
+NOVA es el producto SaaS. Carbones y Parrilla es el primer cliente, no la identidad del software. La UI y los mensajes van en español. Montos de operación actual: centavos enteros (`money()` → Prisma `BigInt`) y fechas de negocio con `America/Bogota` (`todayBogota()`). No pongas «Carbones» en componentes o servicios genéricos nuevos.
+
+## Qué existe hoy
+
+Login Firebase, usuarios/sedes, cuadres y correcciones, gastos, bajas, catálogo, empleados, reportes PDF, evidencias, notificaciones, dashboard. **No existen** Organization, nómina operativa, turnos como módulo, pedidos, facturas, planes ni suscripciones. No los implementes ni afirmes que están.
+
+Baseline: `docs/BASELINE-NOVA.md`. Multiempresa: `docs/saas/ARQUITECTURA-SAAS.md` (propuesta). Marca cliente: `docs/inventario/BRANDING-CARBONES.md`.
+
+## Forma de trabajar
+
+Lee el módulo antes de editar. No inventes capas, no toques archivos fuera de alcance, no hagas refactors masivos por un bug puntual. Reutiliza `frontend/src/components`, `frontend/src/services`, `backend/src/shared` y `backend/src/modules/<dominio>`. No añadas dependencias si ya hay un helper.
+
+## Calidad
+
+TypeScript estricto; no uses `any` para callar al compilador. No tragues errores ni los conviertas en `0` / `[]` / `null` fingidos. Tras cambiar código: typecheck y tests del dominio. No digas que una prueba pasó si no la corriste.
+
+## SaaS
+
+Prepara código genérico, pero **no** agregues `organizationId` ni cambies Prisma sin ADR aprobado. El aislamiento real hoy es `User.branches` + `requireBranch`. Un solo Postgres, un solo tenant.
+
+## Docs y voz
+
+Antes de tocar código, aplica `05-especificacion-tecnica`: entrega la spec y espera. PRD/ADR de arquitectura siguen en `docs/templates/` para cambios estructurales. Responde en español. Al terminar: archivos tocados, pruebas corridas, pendientes. No marques completo si faltó validar lo indispensable.

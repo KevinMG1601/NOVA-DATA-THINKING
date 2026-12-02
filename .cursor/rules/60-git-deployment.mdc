@@ -1,0 +1,32 @@
+---
+description: Aplicar a tareas Git, ramas, integración, CI/CD, Docker, VPS, Firebase, staging y producción.
+alwaysApply: false
+---
+
+# Git y deployments
+
+Úsala en merge, ramas, CI, Docker, VPS, Firebase, scripts `deploy-*` o «subir a prod».
+
+## Git
+
+`main` = producción (Hosting + `/opt/nova` + base `operacion`). `develop` = integración (API `/opt/nova-dev`, `operacion_dev`:3001). Comprueba `git status` / `fetch`; no asumas que están alineadas. Prohibido: `push --force`, `reset --hard`, `clean -fd`. No descartes trabajo sin commit. En un merge, conserva el diseño de develop y porta el fix de main. No commitees, pushees ni hagas merge salvo que el usuario lo pida.
+
+Ramas de trabajo: `feat/*`, `fix/*`, `docs/*`. Un PR = un tema. Tests antes de integrar.
+
+## Infra
+
+No sustituyas Firebase Hosting, Auth `nova-demo`, Nginx de la VPS ni Compose. Secretos fuera de git (`.env`, `firebase-admin.json`, clave SSH). **No hay staging de Hosting**; `dev:develop` solo apunta la API de pruebas. No inventes un entorno que no exista.
+
+Compose: nombra el servicio (`api` o `api-dev`). Prohibido `docker compose down -v`.
+
+## Producción
+
+No despliegues desde el chat. Producción: usuario en `main` + `./scripts/deploy-production.sh` o workflow `.github/workflows/production.yml` (push a `main`). Develop VPS: `./scripts/deploy-develop.sh` (no pisa Hosting ni `operacion`). No reinicies contenedores prod, no migres `operacion`, no toques datos reales.
+
+## CI
+
+El workflow corre tests y luego rsync+Firebase. No conviertas un cambio sin revisar en deploy. No metas secretos nuevos en YAML.
+
+## Informe si preparas un deploy (sin ejecutarlo)
+
+Versión (`frontend` 1.4.1 / `backend` 1.4.0 hoy), archivos, tests, migraciones (sí/no), riesgos, rollback, pendientes.

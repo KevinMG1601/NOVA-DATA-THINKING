@@ -1,0 +1,45 @@
+---
+description: Estándares obligatorios de responsive design, usabilidad y consistencia visual de NOVA en móvil, tablet y escritorio.
+globs: frontend/src/**/*
+alwaysApply: false
+---
+
+# Responsive UI
+
+Fuente de verdad de layout en móvil, tablet y escritorio. `10-frontend` cubre arquitectura; esta regla cubre cómo se ve y se usa. Corte existente: `max-width: 860px` (`useMediaQuery`, `AppLayout`, `CashDetailPage`). Estilos en `frontend/src/index.css`. No instales un UI kit.
+
+## Principio
+
+Móvil, tablet y escritorio importan igual. Una tarea de UI no termina si solo se pensó para un ancho. No afirmes que revisaste un tamaño si no lo abriste.
+
+## Layout
+
+Vistas nuevas o tocadas: fluidas, sin scroll horizontal accidental, sin texto/botones/cards cortados. Sidebar, header, filtros y paneles siguen usables en móvil (menú `Header` + backdrop). Grids colapsan. Contenido largo no rompe la página. No ocultes la acción principal.
+
+## Formularios
+
+Inputs y labels enteros. Grupos en columna en pantallas estrechas. Botones de enviar visibles. Cuenta el teclado táctil. `CurrencyInput`, `DateRangePicker`, `FilterBar`: no se superponen.
+
+## Tablas
+
+No dejes una tabla ancha como única vista móvil. Patrones ya usados: cards (`.cash-card-only` en `CashListPage` / `DataTable`), columnas prioritarias, scroll controlado del panel, detalle al abrir la fila. El dato que opera el rol (estado, monto, acción) se ve en el teléfono.
+
+## Modales
+
+`Modal` y `ConfirmDialog` caben en el viewport, hacen scroll interno si hace falta y el cierre/confirmación se alcanza con el pulgar. Si no cabe, panel o pantalla completa; no un overlay que no se cierra.
+
+## Interacción
+
+Touch: controles con área suficiente, no amontonados. Menú, filtros y tabs se usan con el dedo. Teclado: foco visible. El estado no depende solo del color (`StatusBadge` ya lleva texto).
+
+## Dashboard
+
+Cards, métricas y gráficos se reacomodan. En móvil, lo crítico primero; no fuerces varias columnas de escritorio. La gráfica y las métricas siguen el mismo filtro.
+
+## Límites
+
+No cambies paleta, fuentes ni `BrandLockup` para «arreglar» el responsive. No reemplaces el layout entero por un desborde. No sacrifiques escritorio al arreglar móvil, ni al revés.
+
+## Validar y entregar
+
+Si cambió UI, mira al menos ~390 px (móvil), ~768 px (tablet) y ≥1280 px (escritorio): overflow, lectura, botones, formulario, navegación, modal. Si no pudiste, dilo. En el cierre: pantallas, qué responsive revisaste, tamaños, hecho y pendiente.

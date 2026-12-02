@@ -1,0 +1,30 @@
+---
+description: Aplicar a tareas relacionadas con cuadres, tesorería, gastos, bajas, empleados y reportes financieros.
+alwaysApply: false
+---
+
+# Negocio y operaciones
+
+Úsala en cuadres, tesorería, gastos, bajas, empleados, reportes o fórmulas. No inventes cálculos. No conviertas un error en `$0`. Estados oficiales en `backend/src/shared/types.ts` (`CASH_*`, correcciones, transferencias). Turnos: `SHIFTS` = Mañana, Noche, Todo el día. No conviertas políticas de Carbones (descuento de tesorería, jornadas) en constantes universales de NOVA: hoy viven en código porque hay un solo cliente.
+
+## Cuadres
+
+Identidad: `branch + date + shift + cashier` (unique). No fusionar filas. Claim de borrador: `canClaimCashDraft` / `submitProvenanceFromDraft`. POS obligatorio en create (`cashCreateSchema`), opcional en draft. Confirmación tesorería: `confirm_treasury_reconciliation`. Correcciones: `correction.service.ts` + `writeAudit`. DELETE confirmado: prohibido salvo flujo nuevo aprobado (H6 abierto).
+
+```
+Borrador → Creado por cajero → Revisado por administrador
+        → correcciones / Corregido y reenviado
+        → Revisado y confirmado por tesorería | Cancelado
+```
+
+## Conciliación y reportes
+
+Declarado vs ventas vs diferencia (`calculatedDifference`, `discountCents`) no se ocultan al tesorero. El cajero no ve diferencia hasta confirmado (`hideCashierDifference`). PDF y `report.service.ts` leen registros, no totales de UI. Distingue pendiente / revisado / confirmado / cancelado. Transferencias: `transferReviews` (Pendiente, Confirmada en banco, etc.).
+
+## Gastos y bajas
+
+Gasto: sede, cajero, jornada, evidencia; `cashId` al ligar. No editar gasto de un cuadre confirmado sin regla explícita. PATCH de gasto existe; CORS puede bloquearlo (P1). Bajas: producto + `responsibles` JSON + revisión/autorización. Nómina = CSV (`payrollCsv`), no un motor de nómina. Empleados: `Employee` ligado a `Branch`.
+
+## Extensión
+
+Bases de caja, turnos y tope de descuento serán config por organización cuando exista tenancy. Una regla de negocio nueva: PRD corto en `docs/templates/PRD.md` antes de codear. Pedidos, facturas y nómina completa **no están**.

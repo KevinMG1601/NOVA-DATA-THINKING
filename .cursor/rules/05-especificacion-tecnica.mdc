@@ -1,0 +1,32 @@
+---
+description: Antes de crear una función o tocar código, entregar la especificación técnica y esperar aceptación.
+alwaysApply: true
+---
+
+# Especificación antes de código
+
+Antes de implementar una función nueva o de editar código (feature, bug, UI, API, Prisma), entrega la especificación técnica en la respuesta y **detente**. No crees ni modifiques archivos de la app en ese turno. Leer el código para redactarla sí está permitido.
+
+Si el usuario dice que la especificación ya está aceptada, o pide explícitamente saltarla, puedes implementar solo lo descrito.
+
+## Qué entregar
+
+Funcionalidad nueva (pantalla, endpoint, flujo, permiso, cálculo):
+
+1. Problema y comportamiento esperado.
+2. Qué existe hoy (archivos reales). Qué no existe y no se va a inventar.
+3. Alcance y fuera de alcance.
+4. API: método, ruta, Zod, permiso, sede. Si no hay API, dilo.
+5. UI: pantalla, estados, móvil y escritorio (`15-responsive-ui`).
+6. Datos: tablas o «sin cambio de schema».
+7. Seguridad y auditoría.
+8. Pruebas (Vitest; visual si hay UI).
+9. Riesgos y rollback.
+
+Corrección pequeña: los puntos 1, 2, 3, 8 y 9, más archivos que se tocarían. Misma regla: entregar y parar.
+
+Forma larga de referencia: `docs/templates/ARD.md`. No hace falta un archivo en `docs/` salvo que lo pidan. No sustituye un ADR si el cambio es de arquitectura (`organizationId`, infraestructura).
+
+## Después de la aceptación
+
+Implementa solo esa especificación. Si el alcance crece, nueva especificación antes de seguir.

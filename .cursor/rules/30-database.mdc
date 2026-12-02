@@ -1,0 +1,27 @@
+---
+description: Estándares Prisma, PostgreSQL, integridad, migraciones y protección de datos.
+globs: backend/prisma/**/*
+alwaysApply: false
+---
+
+# Base de datos
+
+PostgreSQL + Prisma 6. Schema: `backend/prisma/schema.prisma`. Migraciones versionadas en `backend/prisma/migrations/` (init 20260911 y siguientes). Dinero: `BigInt` en centavos (`price_cents`, `amount_cents`, `cash`, `discount_cents`). Fechas de negocio: `String` `YYYY-MM-DD`. Unique de cuadre: `@@unique([branch, date, shift, cashier])`.
+
+No hay `Organization`, `Membership` ni `Subscription`. `User.branches` es JSON. `Product` y `Employee` son globales al único tenant. No agregues esas tablas ni `organizationId` sin ARD/ADR aceptado.
+
+## Migraciones
+
+Nueva migración: `prisma migrate dev` en local. **No** edites SQL ya aplicado en `operacion`. **No** ejecutes `migrate deploy` / `migrate reset` contra producción o `operacion_dev` de la VPS desde el agente. Revisa el SQL. Los cambios deben convivir con filas existentes (backfill explícito, no drop casual).
+
+## Protección
+
+No borres volúmenes: prohibido `docker compose down -v`. No copies PII de prod a local. Seed solo con `SEED_DEMO=1` en Docker local. Evidencias: runtime en disco (`EVIDENCE_DIR`); `Evidence.data` es legado.
+
+## SaaS (diseño, no código)
+
+Cuando se apruebe: `organizationId` en Branch, CashClosing, Expense, Loss, Evidence, Product, Employee, AuditLog, SavedReport; unique de cuadre pasa a incluir org; Membership sustituye `User.role` + JSON. Plan: `docs/saas/ARQUITECTURA-SAAS.md`. Ensayo primero en base local, nunca en `operacion`.
+
+## Verificar
+
+`prisma validate` / generate. Tests que toquen el modelo. Documenta riesgo si la migración no es aditiva. No digas «migración OK» sin ver el resultado en el entorno correcto.

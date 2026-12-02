@@ -1,0 +1,3 @@
+ALTER TABLE "users" ADD COLUMN "notify_cash" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "users" ADD COLUMN "notify_losses" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "users" ADD COLUMN "notify_expenses" BOOLEAN NOT NULL DEFAULT true;

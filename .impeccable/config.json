@@ -1,0 +1,29 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-10-23T18:45:39.517Z",
+        "reason": "Tipografía ya usada en producción; esta rama no cambia la fuente"
+      },
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-10-23T18:45:39.533Z",
+        "reason": "Tipografía ya usada en producción; esta rama no cambia la fuente"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/src/index.css"
+        ],
+        "createdAt": "2026-10-23T18:45:43.730Z",
+        "reason": "Borde ya existente en producción; esta rama no rediseña esa tarjeta"
+      }
+    ]
+  }
+}

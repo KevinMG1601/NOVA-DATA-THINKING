@@ -1,0 +1,12 @@
+# Overlay para la VPS con Nginx ya instalado.
+# No inicia Caddy. Usar: docker compose -f compose.yaml -f compose.vps.yaml up -d --build
+services:
+  api:
+    environment:
+      DEMO_MODE: "0"
+      SEED_DEMO: "0"
+      NODE_ENV: production
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+      BOOTSTRAP_ADMIN_UID: ${BOOTSTRAP_ADMIN_UID:?Define el UID del administrador inicial}
+    volumes:
+      - ./secrets/firebase-admin.json:/run/secrets/firebase-admin.json:ro

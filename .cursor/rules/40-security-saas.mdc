@@ -1,0 +1,27 @@
+---
+description: Aplicar a autenticación, permisos, organizaciones, multi-tenancy, archivos, usuarios y datos sensibles.
+alwaysApply: false
+---
+
+# Seguridad SaaS
+
+Úsala cuando la tarea toque login, `/api/me`, roles, sedes, DELETE/PATCH, evidencias, reportes, usuarios o un futuro tenant.
+
+Mínimo privilegio. AuthZ solo en backend (`authenticate` + `requirePermission` / `requireBranch` / `isVisible`). No apagues Helmet, rate-limit ni `.strict()` de Zod para «hacer que pase». No pongas secretos en git (el workflow de prod ya incrusta claves Firebase públicas: no copies ese patrón). Logs: sin tokens ni contraseñas.
+
+## Tenant
+
+**No está implementado.** No leas `organizationId` del body. Hoy el alcance es `user.branches`. Un admin de restaurante no es admin de plataforma: el `superadmin` actual bypasea `PERMISSIONS` y es deuda (H6: `deleteCashDraft` puede borrar un cuadre que no es borrador). No amplíes ese bypass.
+
+Cuando exista Membership: la org se resuelve de la sesión/membresía, no del cliente. Aislar GET/POST/DELETE y descargas (`evidence.access`, PDF, push).
+
+## Operaciones sensibles
+
+- DELETE `/cash/:id`: solo borrador propio o flujo auditable explícito. No borrar `Revisado y confirmado por tesorería` por atajo.
+- Confirmar / corregir / revertir: estado + permiso + `writeAudit`.
+- Evidencias: ids hex, `evidenceStore` en disco; no servir sin `getEvidence` / grant.
+- Usuarios: `DELETE /catalog/users/:id` ya es `authorize('superadmin')`; no lo relajes.
+
+## Pruebas
+
+Añade caso negativo (403/409) al cambiar un permiso. Si ves una fuga fuera de alcance, repórtala; no la «arregles» en silencio cambiando otro módulo.

@@ -1,0 +1,30 @@
+---
+description: Estándares de API, servicios, validaciones, autorización y arquitectura backend.
+globs: backend/src/**/*
+alwaysApply: false
+---
+
+# Backend
+
+Express 5 + TS. Rutas en `modules/routes.ts` (delgadas). Validación Zod: `modules/validation-schemas.ts` + `middleware/validate.ts`. Negocio en `modules/{cuadres,bajas,catalog,evidence,notifications,auth}`. Escrituras atómicas: `withWrite` (`shared/transaction.ts` → `$transaction`). Errores: `AppError` + `middleware/error-handler.ts` (Zod → 400 con `details`). Log: Pino (`config/logger.ts`). CORS actual declara GET/POST/DELETE/OPTIONS; existe `PATCH /expenses/:id` — no asumas que PATCH está permitido.
+
+## Contratos
+
+No cambies shape de respuestas ni status sin revisar frontend. Códigos: 400 validación, 401/403 authz, 404, 409 conflicto (unique de cuadre), 415 JSON. No filtres stack traces al cliente.
+
+## AuthZ
+
+Firebase Admin verifica el token (`middleware/authenticate.ts`). El rol vive en SQL (`User.role`), nunca en el body. `requireRole` / `requirePermission` / `requireBranch` / `isVisible` en `shared/access.ts` y `shared/permissions.ts`. `superadmin` bypasea el mapa de permisos; **no** le des más bypass (sedes, DELETE financiero) sin política escrita. El permiso del frontend no cuenta.
+
+```ts
+// MAL: confiar en req.body.role
+// BIEN: currentUser(req) + requirePermission(user, 'confirm_treasury_reconciliation') + requireBranch(user, item.branch)
+```
+
+## Datos y auditoría
+
+Prisma. Listados grandes: `limit`/`offset` como en `listSerializedCash`. No leas otra «empresa»: hoy no hay `organizationId`; el perímetro es `branches`. Cambios de cuadre, confirmación, corrección, gasto, baja, usuario o permiso: `writeAudit` (`modules/audit/audit.service.ts`).
+
+## Log y tests
+
+Nunca loguees token, contraseña ni `Authorization`. Al tocar negocio: tests en `backend/tests/` (autorización, Zod, 409, caso límite). No inventes resultados de `npm test`.

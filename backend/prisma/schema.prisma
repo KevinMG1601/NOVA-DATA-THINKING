@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Branch {
+  id        String   @id
+  name      String
+  expenses  Expense[]
+  cash      CashClosing[]
+  dayReports DayReport[]
+  losses    Loss[]
+  evidence  Evidence[]
+  employees Employee[]
+
+  @@map("branches")
+}
+
+model User {
+  id       String  @id
+  name     String
+  email    String  @default("")
+  role     String
+  branches Json
+  active   Boolean
+
+  expenses          Expense[]      @relation("ExpenseCashier")
+  cashCreated       CashClosing[]  @relation("CashCashier")
+  cashSubmitted     CashClosing[]  @relation("CashCreator")
+  cashReviewed      CashClosing[]  @relation("CashReviewer")
+  cashConfirmed     CashClosing[]  @relation("CashConfirmer")
+  cashCancelled     CashClosing[]  @relation("CashCanceller")
+  dayReports        DayReport[]    @relation("DayReportCreator")
+  lossesCreated     Loss[]         @relation("LossCreator")
+  lossesReviewed    Loss[]         @relation("LossReviewer")
+  lossesAuthorized  Loss[]         @relation("LossAuthorizer")
+  evidence          Evidence[]
+  notificationReads NotificationRead[]
+  pushTokens        PushToken[]
+  correctionRequests CorrectionRequest[] @relation("CorrectionRequester")
+  correctionAssigned CorrectionRequest[] @relation("CorrectionAssignee")
+  fieldCorrections  CashFieldCorrection[]
+  savedReports      SavedReport[]       @relation("SavedReportCreator")
+  notifyCash        Boolean @default(true) @map("notify_cash")
+  notifyLosses      Boolean @default(true) @map("notify_losses")
+  notifyExpenses    Boolean @default(true) @map("notify_expenses")
+
+  @@map("users")
+}
+
+model Employee {
+  id             String  @id
+  name           String
+  branch         String
+  job            String  @default("Sin asignar")
+  zone           String  @default("Servicio")
+  document       String  @default("")
+  siigoContract  String  @default("") @map("siigo_contract")
+  active         Boolean @default(true)
+  site           Branch  @relation(fields: [branch], references: [id])
+
+  @@index([document])
+  @@map("employees")
+}
+
+model Product {
+  id              String  @id
+  name            String
+  unit            String
+  priceCents      BigInt  @map("price_cents")
+  priceUnitCents  BigInt? @map("price_unit_cents")
+  priceKgCents    BigInt? @map("price_kg_cents")
+  active          Boolean
+  losses          Loss[]
+
+  @@map("products")
+}
+
+model CashClosing {
+  id                    String    @id
+  branch                String
+  date                  String
+  shift                 String
+  cashier               String
+  opening               BigInt
+  cashAmount            BigInt    @map("cash")
+  card                  BigInt
+  transfer              BigInt
+  expensesAmount        BigInt    @map("expenses")
+  declared              BigInt
+  sales                 BigInt?
+  difference            BigInt?
+  status                String
+  notes                 String?
+  notesEvidence         Json?     @map("notes_evidence")
+  evidence              String?
+  cardEvidence          Json?     @map("card_evidence")
+  posEvidence           String?   @map("pos_evidence")
+  createdAt             String    @map("created_at")
+  reviewNotes           String?   @map("review_notes")
+  salesEvidence         String?   @map("sales_evidence")
+  reviewer              String?
+  reviewedAt            String?   @map("reviewed_at")
+  denominations         Json?
+  transferEvidence      Json?     @map("transfer_evidence")
+  expenseIds            Json?     @map("expense_ids")
+  salesMode             String?   @map("sales_mode")
+  salesCategories       Json?     @map("sales_categories")
+  confirmedBy           String?   @map("confirmed_by")
+  confirmedAt           String?   @map("confirmed_at")
+  treasuryNotes         String?   @map("treasury_notes")
+  discountCents         BigInt?   @map("discount_cents")
+  discountEvidence      String?   @map("discount_evidence")
+  calculatedDifference  BigInt?   @map("calculated_difference")
+  correctionReason      String?   @map("correction_reason")
+  version               Int       @default(1)
+  createdBy             String?   @map("created_by")
+  createdByRole         String?   @map("created_by_role")
+  creationReason        String?   @map("creation_reason")
+  originalSnapshot      Json?     @map("original_snapshot")
+  adminCorrectionCount  Int       @default(0) @map("admin_correction_count")
+  treasurySales         Json?     @map("treasury_sales")
+  treasuryExceptionReason String? @map("treasury_exception_reason")
+  reviewReturnTo        String?   @map("review_return_to")
+  cancelledAt           String?   @map("cancelled_at")
+  cancelledBy           String?   @map("cancelled_by")
+  transferReviews       Json?     @map("transfer_reviews")
+  devoluciones          Json?     @map("devoluciones")
+  // Índice parcial SQL cash_one_day_per_cashier (branch, date, cashier) WHERE closing_kind = 'day'.
+  // Prisma no lo modela y no debe borrarse. Ver prisma/migrations/README.md.
+  closingKind           String    @default("legacy") @map("closing_kind")
+  dayClosedAt           String?   @map("day_closed_at")
+
+  site         Branch   @relation(fields: [branch], references: [id])
+  cashierUser  User     @relation("CashCashier", fields: [cashier], references: [id])
+  creatorUser  User?    @relation("CashCreator", fields: [createdBy], references: [id])
+  reviewerUser User?    @relation("CashReviewer", fields: [reviewer], references: [id])
+  confirmer    User?    @relation("CashConfirmer", fields: [confirmedBy], references: [id])
+  canceller    User?    @relation("CashCanceller", fields: [cancelledBy], references: [id])
+  linkedExpenses Expense[]
+  correctionRequests CorrectionRequest[]
+  fieldCorrections CashFieldCorrection[]
+  segments         CashSegment[]
+
+  @@unique([branch, date, shift, cashier])
+  @@index([branch, date])
+  @@index([status])
+  @@index([createdBy])
+  @@map("cash")
+}
+
+model CashSegment {
+  id             String  @id
+  cashId         String  @map("cash_id")
+  kind           String
+  sequence       Int
+  /// Cajero de este arqueo. Si está vacío, es el cajero del día.
+  cashier        String?
+  /// Hora real del servidor (America/Bogota, HH:mm) al enviar el arqueo.
+  timeLabel      String  @map("time_label")
+  /// Hora que declaró el cajero, si la escribió. No reemplaza time_label.
+  declaredTime   String? @map("declared_time")
+  cashAmount     BigInt  @map("cash")
+  card           BigInt
+  transfer       BigInt
+  expensesAmount BigInt  @map("expenses")
+  declared       BigInt
+  sales          BigInt?
+  difference     BigInt?
+  notes          String?
+  denominations  Json?
+  evidence       String?
+  cardEvidence   Json?   @map("card_evidence")
+  posEvidence    String? @map("pos_evidence")
+  transferEvidence Json? @map("transfer_evidence")
+  transferReviews Json?  @map("transfer_reviews")
+  notesEvidence  Json?   @map("notes_evidence")
+  expenseIds     Json?   @map("expense_ids")
+  reviewNotes    String? @map("review_notes")
+  salesEvidence  String? @map("sales_evidence")
+  status         String
+  createdAt      String  @map("created_at")
+
+  cash CashClosing @relation(fields: [cashId], references: [id], onDelete: Cascade)
+
+  @@unique([cashId, kind, sequence])
+  @@index([cashId])
+  @@map("cash_segments")
+}
+
+model CorrectionRequest {
+  id               String  @id
+  cashId           String  @map("cash_id")
+  cashVersion      Int     @map("cash_version")
+  roundId          String  @map("round_id")
+  requesterId      String  @map("requester_id")
+  requesterRole    String  @map("requester_role")
+  assigneeId       String  @map("assignee_id")
+  assigneeType     String  @map("assignee_type")
+  origin           String
+  reason           String
+  explanation      String
+  fields           Json
+  previousValues   Json    @map("previous_values")
+  evidence         Json?
+  status           String
+  createdAt        String  @map("created_at")
+  dueAt            String? @map("due_at")
+  readAt           String? @map("read_at")
+  respondedAt      String? @map("responded_at")
+  resolvedAt       String? @map("resolved_at")
+  responseComment  String? @map("response_comment")
+  /// Arqueo corregido cuando el cuadre es un cierre por día.
+  segmentId        String? @map("segment_id")
+
+  cash      CashClosing @relation(fields: [cashId], references: [id])
+  requester User        @relation("CorrectionRequester", fields: [requesterId], references: [id])
+  assignee  User        @relation("CorrectionAssignee", fields: [assigneeId], references: [id])
+
+  @@index([cashId])
+  @@index([assigneeId, status])
+  @@map("correction_requests")
+}
+
+model CashFieldCorrection {
+  id               String  @id
+  cashId           String  @map("cash_id")
+  cashVersion      Int     @map("cash_version")
+  field            String
+  originalValue    String  @map("original_value")
+  correctedValue   String  @map("corrected_value")
+  actorId          String  @map("actor_id")
+  actorRole        String  @map("actor_role")
+  at               String
+  reason           String
+  previousEvidence Json?   @map("previous_evidence")
+  newEvidence      Json?   @map("new_evidence")
+  /// Arqueo corregido cuando el cuadre es un cierre por día.
+  segmentId        String? @map("segment_id")
+
+  cash  CashClosing @relation(fields: [cashId], references: [id])
+  actor User        @relation(fields: [actorId], references: [id])
+
+  @@index([cashId])
+  @@map("cash_field_corrections")
+}
+
+model DayReport {
+  id                   String @id
+  branch               String
+  date                 String
+  status               String
+  notes                String @default("")
+  treasuryCategories   Json   @map("treasury_categories")
+  treasuryTotalCents   BigInt @map("treasury_total_cents")
+  declaredCents        BigInt @map("declared_cents")
+  salesCents           BigInt @map("sales_cents")
+  cashShortageCents    BigInt @map("cash_shortage_cents")
+  categoryComparisons  Json   @map("category_comparisons")
+  generalDiffCents     BigInt @map("general_diff_cents")
+  createdBy            String @map("created_by")
+  createdAt            String @map("created_at")
+
+  site    Branch @relation(fields: [branch], references: [id])
+  creator User   @relation("DayReportCreator", fields: [createdBy], references: [id])
+
+  @@unique([branch, date])
+  @@index([branch, date])
+  @@map("day_reports")
+}
+
+model Expense {
+  id          String  @id
+  branch      String
+  cashier     String
+  date        String
+  shift       String
+  amountCents BigInt  @map("amount_cents")
+  reason      String
+  merchant    String
+  evidence    String
+  cashId      String? @map("cash_id")
+  createdAt   String  @map("created_at")
+
+  site        Branch       @relation(fields: [branch], references: [id])
+  cashierUser User         @relation("ExpenseCashier", fields: [cashier], references: [id])
+  cash        CashClosing? @relation(fields: [cashId], references: [id])
+
+  @@map("expenses")
+}
+
+model Loss {
+  id                      String  @id
+  branch                  String
+  date                    String
+  product                 String
+  productName             String  @map("product_name")
+  unit                    String
+  quantity                String
+  priceCents              BigInt  @map("price_cents")
+  totalCents              BigInt  @map("total_cents")
+  responsibles            Json
+  reason                  String
+  evidence                String
+  status                  String
+  payrollStatus           String  @map("payroll_status")
+  createdBy               String  @map("created_by")
+  createdAt               String  @map("created_at")
+  reviewNotes             String? @map("review_notes")
+  reviewer                String?
+  reviewedAt              String? @map("reviewed_at")
+  allocations             Json?
+  authorizationReference  String? @map("authorization_reference")
+  authorizationEvidence   String? @map("authorization_evidence")
+  authorizedBy            String? @map("authorized_by")
+  authorizedAt            String? @map("authorized_at")
+
+  site         Branch  @relation(fields: [branch], references: [id])
+  productRef   Product @relation(fields: [product], references: [id])
+  creator      User    @relation("LossCreator", fields: [createdBy], references: [id])
+  reviewerUser User?   @relation("LossReviewer", fields: [reviewer], references: [id])
+  authorizer   User?   @relation("LossAuthorizer", fields: [authorizedBy], references: [id])
+
+  @@index([branch, date])
+  @@map("losses")
+}
+
+model Evidence {
+  id       String  @id
+  owner    String
+  branch   String
+  mime     String
+  data     Bytes?
+  variant  String  @default("full")
+  parentId String? @map("parent_id")
+  width    Int?
+  height   Int?
+  byteSize Int?    @map("byte_size")
+  sha256   String?
+
+  ownerUser User   @relation(fields: [owner], references: [id])
+  site      Branch @relation(fields: [branch], references: [id])
+
+  @@index([parentId])
+  @@index([owner, sha256])
+  @@map("evidence")
+}
+
+model AuditLog {
+  id              BigInt  @id @default(autoincrement())
+  actor           String
+  action          String
+  recordId        String  @map("record_id")
+  at              String
+  beforeJson      String? @map("before_json")
+  afterJson       String  @map("after_json")
+  actorRole       String? @map("actor_role")
+  field           String?
+  previousValue   String? @map("previous_value")
+  newValue        String? @map("new_value")
+  reason          String?
+  previousStatus  String? @map("previous_status")
+  newStatus       String? @map("new_status")
+
+  @@index([action, id(sort: Desc)])
+  @@index([recordId])
+  @@map("audit")
+}
+
+model SavedReport {
+  id        String @id
+  kind      String
+  title     String
+  fromDate  String @map("from_date")
+  toDate    String @map("to_date")
+  branch    String @default("")
+  shift     String @default("")
+  createdBy String @map("created_by")
+  createdAt String @map("created_at")
+  byteSize  Int    @map("byte_size")
+
+  creator User @relation("SavedReportCreator", fields: [createdBy], references: [id])
+
+  @@index([kind, createdAt])
+  @@map("saved_reports")
+}
+
+model NotificationRead {
+  userId  String @map("user_id")
+  eventId BigInt @map("event_id")
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@id([userId, eventId])
+  @@map("notification_reads")
+}
+
+model PushToken {
+  token     String @id
+  userId    String @map("user_id")
+  userAgent String @default("") @map("user_agent")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  user      User   @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model AppSetting {
+  key       String  @id
+  value     Json
+  updatedAt String  @map("updated_at")
+  updatedBy String? @map("updated_by")
+
+  @@map("app_settings")
+}

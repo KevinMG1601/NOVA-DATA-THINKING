@@ -1,0 +1,27 @@
+---
+description: Estándares de React, TypeScript, arquitectura frontend, diseño, PWA y UX de NOVA.
+globs: frontend/src/**/*
+alwaysApply: false
+---
+
+# Frontend
+
+React 19 + TS + Vite 7. Features en `frontend/src/features/{cuadres,bajas,gastos,reportes,usuarios,productos,notificaciones,sistema}`. Compartidos: `components/`, `services/`, `hooks/`, `theme/theme.tsx` (claro/oscuro, clave `carbones-theme`). Rutas en `app/router.tsx`. HTTP solo por `services/apiClient.ts`. Query keys e invalidación: `app/queryClient.ts` y `app/queryInvalidation.ts`. Auth: `context/AuthContext.tsx` + `loginSession.ts`. Permisos UI: `utils/permissions.ts` (no autorizan nada).
+
+## UI
+
+Reutiliza `DataTable`, `FilterBar`, `DateRangePicker`, `StatusBadge`, `CurrencyInput`, `Modal`, `ConfirmDialog`, `EmptyState`, `ListSkeleton`, `EvidenceGallery`. No instales un UI kit. No cambies paleta, fuentes ni `BrandLockup` sin pedido. Un fix no puede borrar el layout ni los filtros de mes (`currentMonthFilters` / `periods.ts`). El detalle de móvil/tablet/escritorio está en `15-responsive-ui` (corte 860 px, cards de cuadres en `index.css`).
+
+Estados: carga, vacío, error con recuperación. Textos en español. Teclado y `ConfirmDialog` en acciones irreversibles.
+
+## Datos y forms
+
+No recalcules reglas de tesorería en el cliente. No conviertas un error de API en `0`. No envíes campos que Zod no acepte (`.strict()` en create). `react-hook-form` + `CurrencyInput`; bloquea doble submit. Borrador local: `cashDraftStorage` (`carbones-cash-draft:`).
+
+## PWA
+
+Workbox y persistencia (`queryPersist`, `runtimeCache`) no deben tumbar el login. No guardes fotos full en IndexedDB. Si IndexedDB falla, registra el error y sigue el ingreso (`loginSession`).
+
+## Verificar
+
+`cd frontend && npm run typecheck` y `npm test` del área. `npm run build` si cambió el bundle. Cambio de UI: aplica `15-responsive-ui` (móvil, tablet y escritorio). Si no abriste el browser, dilo.
